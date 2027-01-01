@@ -128,10 +128,13 @@ test('govulncheck does not request Go module caching without go.sum files', () =
   assert.match(govulncheckJob, /go-version-file: \.go-version\s+cache: false/);
 });
 
-test('gitleaks keeps default rules and narrowly allowlists the historical RFC test key', () => {
+test('gitleaks keeps default rules and narrowly allowlists the historical RFC test key by rule and line', () => {
   const config = fs.readFileSync(path.join(__dirname, '..', '..', '.gitleaks.toml'), 'utf8');
   assert.match(config, /\[extend\]\s+useDefault = true/);
+  assert.match(config, /\[\[rules\]\]\s+id = "generic-api-key"/);
+  assert.match(config, /\[\[rules\.allowlists\]\]/);
   assert.match(config, /condition = "AND"/);
+  assert.match(config, /regexTarget = "line"/);
   assert.match(config, /scripts\/dev-local\\\.test\\\.mjs/);
   assert.match(config, /dGhlIHNhbXBsZSBub25jZQ==/);
 });

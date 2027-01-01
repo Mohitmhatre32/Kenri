@@ -1,8 +1,12 @@
 [extend]
 useDefault = true
 
-[[allowlists]]
-description = "RFC WebSocket example key in the original local proxy test commit"
-condition = "AND"
-paths = ['''scripts/dev-local\.test\.mjs''']
-regexes = ['''dGhlIHNhbXBsZSBub25jZQ==''']
+[[rules]]
+id = "generic-api-key"
+
+  [[rules.allowlists]]
+  description = "Historical RFC WebSocket example key in the local proxy test"
+  condition = "AND"
+  regexTarget = "line"
+  paths = ['''scripts/dev-local\.test\.mjs''']
+  regexes = ['''dGhlIHNhbXBsZSBub25jZQ==''']
