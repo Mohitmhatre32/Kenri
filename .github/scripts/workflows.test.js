@@ -112,7 +112,10 @@ test('welcome workflow documents its same-repository fork guard', () => {
 test('labeler shares the maintainer and COI helper', () => {
   const workflow = workflows.find((entry) => entry.name === 'labeler.yml');
   assert.ok(workflow);
+  assert.match(workflow.source, /path: \$\{\{ runner\.temp \}\}\/pr-artifact/);
   assert.match(workflow.source, /require\('\.\/\.github\/scripts\/maintainer-helpers\.js'\)/);
+  assert.match(workflow.source, /path\.join\(process\.env\.RUNNER_TEMP, 'pr-artifact', 'pr\.txt'\)/);
+  assert.doesNotMatch(workflow.source, /readFileSync\('pr\.txt'/);
   assert.match(workflow.source, /loadCoiHandles\(\)/);
   assert.match(workflow.source, /isMaintainerOrCoi\(author, coiHandles/);
 });

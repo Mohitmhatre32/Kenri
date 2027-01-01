@@ -30,14 +30,21 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: pr
+          path: ${{ runner.temp }}/pr-artifact
           run-id: "${{ github.event.workflow_run.id }}"
           github-token: "${{ github.token }}"
       - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         with:
           script: |
             const fs = require('fs');
+            const path = require('path');
             const { isMaintainerOrCoi, loadCoiHandles } = require('./.github/scripts/maintainer-helpers.js');
-            const prNumber = Number(fs.readFileSync('pr.txt', 'utf8').trim());
+            if (!process.env.RUNNER_TEMP) {
+              core.setFailed('RUNNER_TEMP is not set');
+              return;
+            }
+            const prArtifactPath = path.join(process.env.RUNNER_TEMP, 'pr-artifact', 'pr.txt');
+            const prNumber = Number(fs.readFileSync(prArtifactPath, 'utf8').trim());
             if (!Number.isInteger(prNumber) || prNumber <= 0) {
               core.setFailed('Invalid PR number');
               return;

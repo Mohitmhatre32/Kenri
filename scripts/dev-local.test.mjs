@@ -200,16 +200,32 @@ test("proxyRequest rejects encoded traversal with 400 without forwarding upstrea
 });
 
 test("proxyWebSocket validates the target and forwards both upgrade head buffers", async () => {
-  let receivedClientHead;
+  let receivedClientBytes = Buffer.alloc(0);
   let upstreamSocket;
+  let proxySocket;
+  let resolveClientHead;
+  const clientHeadForwarded = new Promise((resolve) => {
+    resolveClientHead = resolve;
+  });
   const upstream = http.createServer();
   upstream.on("upgrade", (_req, socket, head) => {
-    receivedClientHead = head;
     upstreamSocket = socket;
+    const collectClientBytes = (chunk) => {
+      receivedClientBytes = Buffer.concat([receivedClientBytes, chunk]);
+      if (receivedClientBytes.includes("client-head")) resolveClientHead();
+    };
+    if (head.length) collectClientBytes(head);
+    socket.on("data", collectClientBytes);
     socket.write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\nserver-head");
   });
   const upstreamPort = await listen(upstream);
-  const client = net.connect(upstreamPort, "127.0.0.1");
+  const proxy = http.createServer();
+  proxy.on("upgrade", (req, socket, head) => {
+    proxySocket = socket;
+    proxyWebSocket(req, socket, head, new URL(`http://127.0.0.1:${upstreamPort}`));
+  });
+  const proxyPort = await listen(proxy);
+  const client = net.connect(proxyPort, "127.0.0.1");
 
   try {
     await new Promise((resolve, reject) => {
@@ -241,13 +257,15 @@ test("proxyWebSocket validates the target and forwards both upgrade head buffers
       `Sec-WebSocket-Key: ${websocketKey}\r\n\r\nclient-head`,
     );
 
-    const upgraded = await response;
+    const [upgraded] = await Promise.all([response, clientHeadForwarded]);
     assert.match(upgraded, /^HTTP\/1\.1 101 Switching Protocols/);
     assert.ok(upgraded.endsWith("server-head"));
-    assert.equal(receivedClientHead.toString(), "client-head");
+    assert.equal(receivedClientBytes.toString(), "client-head");
   } finally {
     client.destroy();
+    proxySocket?.destroy();
     upstreamSocket?.destroy();
+    await close(proxy);
     await close(upstream);
   }
 });

@@ -19,6 +19,12 @@ type stubFetcher struct {
 	digests map[string]string
 }
 
+type digestFetcherFunc func(context.Context, string) (string, error)
+
+func (f digestFetcherFunc) FetchDigest(ctx context.Context, rawURL string) (string, error) {
+	return f(ctx, rawURL)
+}
+
 func (s stubFetcher) FetchDigest(ctx context.Context, rawURL string) (string, error) {
 	d, ok := s.digests[rawURL]
 	if !ok {
@@ -608,14 +614,23 @@ func TestRunCancelledContextAndExitReasons(t *testing.T) {
 	})
 
 	t.Run("state save failure emits exit_reason=error instead of ok", func(t *testing.T) {
-		parentFile := filepath.Join(t.TempDir(), "not-a-directory")
-		if err := os.WriteFile(parentFile, []byte("blocking file"), 0o600); err != nil {
+		stateDir := filepath.Join(t.TempDir(), "state")
+		if err := os.Mkdir(stateDir, 0o700); err != nil {
 			t.Fatal(err)
 		}
-		statePath := filepath.Join(parentFile, "state.json")
-		fetcher := stubFetcher{digests: map[string]string{
-			"https://example.org/page": monitor.NormalizeAndHash("v1"),
-		}}
+		statePath := filepath.Join(stateDir, "state.json")
+		fetcher := digestFetcherFunc(func(_ context.Context, rawURL string) (string, error) {
+			if rawURL != "https://example.org/page" {
+				return "", errors.New("unexpected URL")
+			}
+			if err := os.Remove(stateDir); err != nil {
+				return "", err
+			}
+			if err := os.WriteFile(stateDir, []byte("blocking file"), 0o600); err != nil {
+				return "", err
+			}
+			return monitor.NormalizeAndHash("v1"), nil
+		})
 		var stdout, stderr bytes.Buffer
 		code := runWithContext(context.Background(), []string{"--urls", "https://example.org/page", "--allowed-hosts", "example.org", "--state", statePath, "--per-host-delay", "0"}, &stdout, &stderr, fetcher)
 		if code != 1 {
