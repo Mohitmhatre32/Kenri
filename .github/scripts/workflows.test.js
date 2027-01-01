@@ -116,3 +116,19 @@ test('labeler shares the maintainer and COI helper', () => {
   assert.match(workflow.source, /loadCoiHandles\(\)/);
   assert.match(workflow.source, /isMaintainerOrCoi\(author, coiHandles/);
 });
+
+test('govulncheck does not request Go module caching without go.sum files', () => {
+  const workflow = workflows.find((entry) => entry.name === 'security.yml');
+  assert.ok(workflow);
+  const govulncheckJob = jobsOf(workflow.source).find((job) => job.startsWith('  govulncheck:'));
+  assert.ok(govulncheckJob);
+  assert.match(govulncheckJob, /go-version-file: \.go-version\s+cache: false/);
+});
+
+test('gitleaks keeps default rules and narrowly allowlists the historical RFC test key', () => {
+  const config = fs.readFileSync(path.join(__dirname, '..', '..', '.gitleaks.toml'), 'utf8');
+  assert.match(config, /\[extend\]\s+useDefault = true/);
+  assert.match(config, /condition = "AND"/);
+  assert.match(config, /scripts\/dev-local\\\.test\\\.mjs/);
+  assert.match(config, /dGhlIHNhbXBsZSBub25jZQ==/);
+});

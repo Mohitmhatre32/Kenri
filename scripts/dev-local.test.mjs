@@ -231,13 +231,14 @@ test("proxyWebSocket validates the target and forwards both upgrade head buffers
         reject(error);
       });
     });
+    const websocketKey = Buffer.alloc(16, 1).toString("base64");
     client.write(
       "GET /_next/webpack-hmr HTTP/1.1\r\n" +
       "Host: localhost:3000\r\n" +
       "Connection: Upgrade\r\n" +
       "Upgrade: websocket\r\n" +
       "Sec-WebSocket-Version: 13\r\n" +
-      "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\nclient-head",
+      `Sec-WebSocket-Key: ${websocketKey}\r\n\r\nclient-head`,
     );
 
     const upgraded = await response;
