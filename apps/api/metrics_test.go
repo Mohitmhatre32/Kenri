@@ -13,6 +13,14 @@ import (
 	"time"
 )
 
+func isAddressInUseError(err error) bool {
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return true
+	}
+	var errno syscall.Errno
+	return errors.As(err, &errno) && errno == 10048 // Windows WSAEADDRINUSE
+}
+
 func TestMetricsRouteStatusClassAndPacketOutcomes(t *testing.T) {
 	m := &Metrics{}
 	m.RecordRequest("GET", "/v1/schemes", http.StatusOK)
@@ -396,7 +404,7 @@ func TestMetricsAuthDisabledAndDedicatedServer(t *testing.T) {
 					select {
 					case err := <-done:
 						cancel()
-						if errors.Is(err, syscall.EADDRINUSE) && attempt < 4 {
+						if isAddressInUseError(err) && attempt < 4 {
 							ready = false
 							break
 						}
@@ -453,7 +461,7 @@ func TestMetricsAuthDisabledAndDedicatedServer(t *testing.T) {
 		ctx2, cancel2 := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel2()
 		err = serveAll(ctx2, newServer("127.0.0.1:0", http.NotFoundHandler()), newServer(occupied.Addr().String(), http.NotFoundHandler()))
-		if !errors.Is(err, syscall.EADDRINUSE) {
+		if !isAddressInUseError(err) {
 			t.Fatalf("expected EADDRINUSE from serveAll, got %v", err)
 		}
 		if ctx2.Err() != nil {

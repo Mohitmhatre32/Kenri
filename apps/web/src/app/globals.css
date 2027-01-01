@@ -118,18 +118,18 @@ svg { width: 1.1em; height: 1.1em; flex: none; vertical-align: -.17em; }
 .screener-section { margin-bottom: clamp(2.4rem, 6vw, 4.5rem); }
 .screener { display: grid; grid-template-columns: minmax(16rem, 22rem) minmax(0, 1fr); gap: clamp(1rem, 3vw, 1.6rem); align-items: start; }
 .screener-form { position: sticky; top: 5.8rem; }
-.screener-form h3, .screener-results h3 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
+.screener-form h2, .screener-results h2 { font-size: clamp(1.35rem, 2.4vw, 1.8rem); }
 .screener-events { margin: 1rem 0 1.15rem; }
 .screener-fields { display: grid; gap: .85rem; margin-bottom: 1rem; }
 .screener-fields small { color: var(--muted); font-size: .8rem; font-weight: 500; }
 .screener-results { min-width: 0; }
-.screener-results h3:focus { outline: none; }
-.screener-results h3:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: .35rem; }
+.screener-results h2:focus { outline: none; }
+.screener-results h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: .35rem; }
 .screener-group { margin-top: 1.25rem; }
-.screener-group h4 { display: flex; align-items: center; gap: .5rem; font: 600 1rem Manrope, system-ui, sans-serif; letter-spacing: normal; margin-bottom: .75rem; }
-.screener-group[data-outcome="eligible"] h4 { color: var(--cliff-success); }
-.screener-group[data-outcome="needs_info"] h4 { color: var(--cliff-warning); }
-.screener-group[data-outcome="ineligible"] h4 { color: var(--cliff-danger); }
+.screener-group h3 { display: flex; align-items: center; gap: .5rem; font: 600 1rem Manrope, system-ui, sans-serif; letter-spacing: normal; margin-bottom: .75rem; }
+.screener-group[data-outcome="eligible"] h3 { color: var(--cliff-success); }
+.screener-group[data-outcome="needs_info"] h3 { color: var(--cliff-warning); }
+.screener-group[data-outcome="ineligible"] h3 { color: var(--cliff-danger); }
 .screener-grid { display: grid; list-style: none; padding: 0; margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .screener-card { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
 .screener-card h4 { font-size: 1.15rem; overflow-wrap: anywhere; }
@@ -139,7 +139,7 @@ svg { width: 1.1em; height: 1.1em; flex: none; vertical-align: -.17em; }
 .screener-card[data-outcome="needs_info"] { background: #fdf0e7; }
 .screener-card[data-outcome="ineligible"] { background: #f8ecee; border-color: #e4cdd2; }
 .screener-card[data-outcome="stale"], .screener-card[data-outcome="error"] { background: #f7f1ea; }
-.screener-group[data-outcome="stale"] h4, .screener-group[data-outcome="error"] h4 { color: #7a4a12; }
+.screener-group[data-outcome="stale"] h3, .screener-group[data-outcome="error"] h3 { color: #7a4a12; }
 .screener-callout { margin: 0 0 1rem; font-size: .86rem; }
 .screener-callout a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .section-heading { margin-bottom: 1.45rem; }
@@ -519,9 +519,9 @@ progress::-moz-progress-bar { background: #825697; }
   .screener-card[data-outcome="needs_info"] { background: #2d231b; border-color: #634935; }
   .screener-card[data-outcome="ineligible"] { background: #2e1e24; border-color: #633d4a; }
   .screener-card[data-outcome="stale"], .screener-card[data-outcome="error"] { background: #29221d; border-color: #5c493a; }
-  .screener-group[data-outcome="eligible"] h4 { color: #a7dca9; }
-  .screener-group[data-outcome="needs_info"] h4, .screener-group[data-outcome="stale"] h4, .screener-group[data-outcome="error"] h4 { color: #f2c088; }
-  .screener-group[data-outcome="ineligible"] h4 { color: #f0a8b7; }
+  .screener-group[data-outcome="eligible"] h3 { color: #a7dca9; }
+  .screener-group[data-outcome="needs_info"] h3, .screener-group[data-outcome="stale"] h3, .screener-group[data-outcome="error"] h3 { color: #f2c088; }
+  .screener-group[data-outcome="ineligible"] h3 { color: #f0a8b7; }
   .tag { color: var(--ink); background: var(--lilac); }
   .check-tag { background: #4a2d22; color: #ffd4c2; }
   .brand-mark { background: var(--lilac); }

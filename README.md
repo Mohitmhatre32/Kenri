@@ -179,7 +179,7 @@ Use opaque values for `X-Request-Id`. Never include secrets or personal data. Th
 We welcome contributors through **Winter of Code Social (WOCS) 2026** and open source:
 
 1. **Star** [`SynthReaper/Kenri`](https://github.com/SynthReaper/Kenri) first.
-2. Pick an unassigned open issue tagged `wocs` + `status/ready` (or browse [`good first issue`](https://github.com/SynthReaper/Kenri/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)) and comment `/claim` (max **2 open assigned issues** per contributor; use `/unclaim` to release or `/status` to check your quota).
+2. Pick an unassigned open issue tagged `wocs` or `status/ready` (or browse [`good first issue`](https://github.com/SynthReaper/Kenri/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)) and comment `/claim` (max **2 open assigned issues** per contributor; use `/unclaim` to release or `/status` to check your quota).
 3. Inactive assignments receive a check-in reminder at **3 days** and are unassigned after **5 days** without a linked open PR.
 4. Open a PR with `Closes #<issue>` in the description. Automated CI applies `type/*`, `area/*`, `ai-assisted`, `wocs`, and `level 1`/`2`/`3` labels and runs `verify` + `wocs-guard`.
 5. Reviewed PRs receive a **3-day** check-in nudge and close automatically after **5+ days** of no author commit or reply (measuring from the earliest unanswered review).

@@ -55,7 +55,7 @@ Run commands from the repository root (`d:\Projects\Kenri` or repo root) unless 
 ## Shipped Capabilities & CI Workflows
 
 - **Engine, API & Workers:** `CompiledRulepack`, exact `Decimal` arithmetic (`decimal literals` and unary minus), `KenriLocalClient` with currency-aware money parsing, signed answer-free eligibility receipts, stateful `apps/monitor` watchtower, and `worker-packet` symlink jail with `RenderPacket`.
-- **Web (`/`, `/programs/detail`, `/workspace`):** Encrypted citizen vault (`VaultPanel`), What-If sensitivity explorer & saved program comparison, 5-locale i18n with RTL-ready logical CSS, printable official next-steps checklist, and in-place revision drafts for live listings.
+- **Web (`/`, `/programs/detail`, `/workspace`):** Encrypted citizen vault (`VaultPanel`), What-If sensitivity explorer & saved program comparison, 7-locale i18n with RTL-ready logical CSS, printable official next-steps checklist, and in-place revision drafts for live listings.
 - **Key CI Workflows (`.github/workflows/`):**
   - Verification & budgets: `verify-all.yml`, `rulepack-diff.yml`, `wasm-budget.yml`, `fuzz.yml` (engine parser/eval/decimal/date + monitor + worker-packet, uploads crash corpora on failure), `actionlint.yml`, `openapi-lint.yml`, `workspace-db.yml` (includes bare `auth.uid()` check on new migrations).
   - Security, release & ops: `codeql.yml` (SHA-pinned), `security.yml` (`gitleaks` + `govulncheck` + `pnpm audit`), `release.yml` (builds and uploads `kenri.wasm`, `SHA256SUMS.txt`, and SPDX SBOMs directly to GitHub Releases), `monitor-freshness.yml`, `deploy-vercel.yml`, `import-benefits.yml` (pre-import JSON array sanity check).

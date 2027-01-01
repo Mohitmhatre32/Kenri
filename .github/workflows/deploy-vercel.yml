@@ -63,7 +63,7 @@ jobs:
           node scripts/configure-workspace-host.mjs --verify-auth
       - name: Build static Next.js export
         run: |
-          npm install --global pnpm@11.10.0
+          npm install --global pnpm@11.10.0 --ignore-scripts
           pnpm --dir apps/web install --frozen-lockfile --ignore-scripts
           pnpm --dir apps/web build
           pnpm --dir apps/web test

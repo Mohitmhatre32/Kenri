@@ -15,7 +15,7 @@ env:
 
 jobs:
   claim:
-    if: ${{ !github.event.issue.pull_request && (startsWith(github.event.comment.body, '/claim') || startsWith(github.event.comment.body, '/assign') || startsWith(github.event.comment.body, '/unclaim') || startsWith(github.event.comment.body, '/status')) }}
+    if: ${{ !github.event.issue.pull_request }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -32,6 +32,7 @@ jobs:
             const issueNumber = context.payload.issue.number;
             const body = (context.payload.comment.body || '').trim();
             const cmd = body.split(/\s+/)[0].toLowerCase();
+            if (!['/claim', '/assign', '/unclaim', '/status'].includes(cmd)) return;
 
             async function hasStarredRepo(username) {
               for await (const response of github.paginate.iterator(

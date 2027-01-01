@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, HTTPServer, ThreadingHTTPServer
 
 from kenri_client import AsyncClient, KenriApiError, KenriClient
 
@@ -14,11 +14,13 @@ class _Handler(BaseHTTPRequestHandler):
     body = b""
     status = 200
     content_type = "application/json"
+    protocol_version = "HTTP/1.1"
 
     def do_GET(self):  # noqa: N802 - http.server API
         self.send_response(self.status)
         self.send_header("Content-Type", self.content_type)
         self.send_header("Content-Length", str(len(self.body)))
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(self.body)
 
@@ -29,9 +31,12 @@ class _Handler(BaseHTTPRequestHandler):
 class KenriClientErrorTests(unittest.TestCase):
     def _serve(self, status: int, body: bytes, content_type: str = "application/json") -> str:
         handler = type("Handler", (_Handler,), {"body": body, "status": status, "content_type": content_type})
-        server = HTTPServer(("127.0.0.1", 0), handler)
-        threading.Thread(target=server.handle_request, daemon=True).start()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 1)
         self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
         return f"http://127.0.0.1:{server.server_address[1]}"
 
     def test_error_details_are_preserved(self):
@@ -143,6 +148,8 @@ class KenriClientRetryTests(unittest.TestCase):
         state = {"calls": 0}
 
         class SeqHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
             def do_GET(self):  # noqa: N802
                 self._respond()
 
@@ -159,18 +166,19 @@ class KenriClientRetryTests(unittest.TestCase):
                 self.send_header("Content-Type", "application/json")
                 body = json.dumps(payload).encode("utf-8")
                 self.send_header("Content-Length", str(len(body)))
+                self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
 
             def log_message(self, *args):
                 pass
 
-        server = HTTPServer(("127.0.0.1", 0), SeqHandler)
-        threading.Thread(
-            target=lambda: [server.handle_request() for _ in responses],
-            daemon=True,
-        ).start()
+        server = ThreadingHTTPServer(("127.0.0.1", 0), SeqHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(thread.join, 1)
         self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
         return f"http://127.0.0.1:{server.server_address[1]}", state
 
     def test_retries_on_429_and_503_with_retry_after(self):

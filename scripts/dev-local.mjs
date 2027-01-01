@@ -1,5 +1,6 @@
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 import { execFileSync, spawn } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -174,6 +175,48 @@ export function proxyRequest(
   req.pipe(upstream);
 }
 
+export function proxyWebSocket(req, socket, head, targetBase) {
+  const target = resolveProxyTarget(req.url || "/", targetBase);
+  if (!target) {
+    socket.end("HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    return;
+  }
+
+  const client = targetBase.protocol === "https:" ? https : http;
+  const upstream = client.request({
+    protocol: targetBase.protocol,
+    hostname: targetBase.hostname,
+    port: targetBase.port || undefined,
+    path: `${target.pathname}${target.search}`,
+    method: req.method,
+    headers: { ...req.headers, host: targetBase.host },
+  });
+  socket.on("error", () => upstream.destroy());
+  upstream.on("upgrade", (upRes, upSocket, upHead) => {
+    const status = `HTTP/1.1 ${upRes.statusCode || 101} ${upRes.statusMessage || "Switching Protocols"}\r\n`;
+    const headers = Object.entries(upRes.headers)
+      .flatMap(([name, value]) => (Array.isArray(value) ? value : [value]).map((entry) => `${name}: ${entry}`))
+      .join("\r\n");
+    if (!socket.destroyed) {
+      socket.write(`${status}${headers}\r\n\r\n`);
+      if (head.length) upSocket.write(head);
+      if (upHead.length) socket.write(upHead);
+    }
+    upSocket.on("error", () => socket.destroy());
+    socket.on("error", () => upSocket.destroy());
+    upSocket.pipe(socket);
+    socket.pipe(upSocket);
+  });
+  upstream.on("response", (upRes) => {
+    upRes.resume();
+    if (!socket.destroyed) {
+      socket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n");
+    }
+  });
+  upstream.on("error", () => socket.destroy());
+  upstream.end();
+}
+
 export function terminateChildTree(
   child,
   {
@@ -256,26 +299,7 @@ function startDevLocal() {
   });
 
   server.on("upgrade", (req, socket, head) => {
-    const upstream = http.request({
-      hostname: "127.0.0.1",
-      port: nextPort,
-      path: req.url,
-      method: req.method,
-      headers: req.headers,
-    });
-    upstream.on("upgrade", (upRes, upSocket, upHead) => {
-      socket.write(`HTTP/1.1 101 Switching Protocols\r\n` +
-        Object.entries(upRes.headers).map(([k, v]) => `${k}: ${v}`).join("\r\n") + "\r\n\r\n");
-      if (upHead.length) socket.write(upHead);
-      upSocket.pipe(socket);
-      socket.pipe(upSocket);
-    });
-    upstream.on("response", (upRes) => {
-      upRes.resume();
-      socket.end("HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n");
-    });
-    upstream.on("error", () => socket.destroy());
-    upstream.end();
+    proxyWebSocket(req, socket, head, new URL(`http://127.0.0.1:${nextPort}`));
   });
 
   server.listen(publicPort, "127.0.0.1", () => {

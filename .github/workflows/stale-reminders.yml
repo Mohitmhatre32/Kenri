@@ -119,14 +119,16 @@ jobs:
                 typeof l === "string" ? l : l.name
               );
               if (labels.includes("status/stale")) {
-                await github.rest.issues
-                  .removeLabel({
-                    owner,
-                    repo,
-                    issue_number: issue.number,
-                    name: "status/stale",
-                  })
-                  .catch(() => {});
+                if (!DRY_RUN) {
+                  await github.rest.issues
+                    .removeLabel({
+                      owner,
+                      repo,
+                      issue_number: issue.number,
+                      name: "status/stale",
+                    })
+                    .catch(() => {});
+                }
               }
 
               const assignees = (issue.assignees || []).map((a) => a.login);

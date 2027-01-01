@@ -6,7 +6,11 @@ const webRoot = 'apps/web';
 
 const OUT_PAGES = [
   { route: '/', file: 'apps/web/out/index.html' },
+  { route: '/programs/', file: 'apps/web/out/programs/index.html' },
   { route: '/programs/detail/', file: 'apps/web/out/programs/detail/index.html' },
+  { route: '/screen/', file: 'apps/web/out/screen/index.html' },
+  { route: '/profile/', file: 'apps/web/out/profile/index.html' },
+  { route: '/verify/', file: 'apps/web/out/verify/index.html' },
   { route: '/workspace/', file: 'apps/web/out/workspace/index.html' },
 ];
 

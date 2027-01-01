@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import net from "node:net";
 import {
   createShutdownHandler,
   proxyRequest,
+  proxyWebSocket,
   resolveProxyTarget,
   stripHopByHopHeaders,
   terminateChildTree,
@@ -195,6 +197,72 @@ test("proxyRequest rejects encoded traversal with 400 without forwarding upstrea
     await close(proxy);
     await close(upstream);
   }
+});
+
+test("proxyWebSocket validates the target and forwards both upgrade head buffers", async () => {
+  let receivedClientHead;
+  let upstreamSocket;
+  const upstream = http.createServer();
+  upstream.on("upgrade", (_req, socket, head) => {
+    receivedClientHead = head;
+    upstreamSocket = socket;
+    socket.write("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\nserver-head");
+  });
+  const upstreamPort = await listen(upstream);
+  const client = net.connect(upstreamPort, "127.0.0.1");
+
+  try {
+    await new Promise((resolve, reject) => {
+      client.once("connect", resolve);
+      client.once("error", reject);
+    });
+    const response = new Promise((resolve, reject) => {
+      let received = "";
+      const timer = setTimeout(() => reject(new Error("timed out waiting for WebSocket upgrade")), 2_000);
+      client.on("data", (chunk) => {
+        received += chunk.toString("latin1");
+        if (received.includes("server-head")) {
+          clearTimeout(timer);
+          resolve(received);
+        }
+      });
+      client.once("error", (error) => {
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
+    client.write(
+      "GET /_next/webpack-hmr HTTP/1.1\r\n" +
+      "Host: localhost:3000\r\n" +
+      "Connection: Upgrade\r\n" +
+      "Upgrade: websocket\r\n" +
+      "Sec-WebSocket-Version: 13\r\n" +
+      "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\nclient-head",
+    );
+
+    const upgraded = await response;
+    assert.match(upgraded, /^HTTP\/1\.1 101 Switching Protocols/);
+    assert.ok(upgraded.endsWith("server-head"));
+    assert.equal(receivedClientHead.toString(), "client-head");
+  } finally {
+    client.destroy();
+    upstreamSocket?.destroy();
+    await close(upstream);
+  }
+});
+
+test("proxyWebSocket rejects traversal without opening an upstream request", () => {
+  let response = "";
+  const socket = {
+    end(value) { response = value; },
+  };
+  proxyWebSocket(
+    { url: "/..%2fadmin", method: "GET", headers: {} },
+    socket,
+    Buffer.alloc(0),
+    new URL("http://127.0.0.1:3001"),
+  );
+  assert.match(response, /^HTTP\/1\.1 400 Bad Request/);
 });
 
 test("proxyRequest returns 504 Gateway Timeout and destroys stalled upstream request", async () => {

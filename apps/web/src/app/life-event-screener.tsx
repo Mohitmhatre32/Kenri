@@ -274,7 +274,7 @@ export function LifeEventScreener() {
       <form className="panel screener-form" onSubmit={submit}>
         <header className="checker-header">
           <div>
-            <h3>{t("screener.form_heading")}</h3>
+            <h2>{t("screener.form_heading")}</h2>
             <p className="muted">
               <Icon name="shield" /> {t("screener.privacy_note")}
             </p>
@@ -451,9 +451,9 @@ export function LifeEventScreener() {
         )}
         {result && (
           <>
-            <h3 ref={resultsHeading} tabIndex={-1}>
+            <h2 ref={resultsHeading} tabIndex={-1}>
               {t("screener.results_heading")}
-            </h3>
+            </h2>
             <p className="result-count" role="status">
               {screenedCount} {screenedCount === 1 ? "program screened" : t("screener.programs_screened")}
             </p>
@@ -464,7 +464,7 @@ export function LifeEventScreener() {
             )}
             {screenedCount === 0 ? (
               <div className="panel empty">
-                <h4>{t("screener.empty")}</h4>
+                <h3>{t("screener.empty")}</h3>
                 <p className="muted">Browse all live official benefit guides right now, or publish rulepacks from the workspace to enable instant local screening here.</p>
                 <div className="actions">
                   <Link className="button primary" href="/programs/">Browse all programs <Icon name="arrow" /></Link>
@@ -483,9 +483,9 @@ export function LifeEventScreener() {
                       data-outcome={key}
                       aria-labelledby={`screener-${key}`}
                     >
-                      <h4 id={`screener-${key}`}>
+                      <h3 id={`screener-${key}`}>
                         {t(headingKey)} <span className="tag">{items.length}</span>
-                      </h4>
+                      </h3>
                       <ul className="screener-grid">
                         {items.map((item) => (
                           <SchemeCard
@@ -502,9 +502,9 @@ export function LifeEventScreener() {
                 })}
                 {result.stale.length > 0 && (
                   <section className="screener-group" data-outcome="stale" aria-labelledby="screener-stale">
-                    <h4 id="screener-stale">
+                    <h3 id="screener-stale">
                       {t("screener.group_stale")} <span className="tag">{result.stale.length}</span>
-                    </h4>
+                    </h3>
                     <ul className="screener-grid">
                       {result.stale.map((program) => (
                         <li className="panel screener-card" data-outcome="stale" key={program.id}>
@@ -518,9 +518,9 @@ export function LifeEventScreener() {
                 )}
                 {result.errors.length > 0 && (
                   <section className="screener-group" data-outcome="error" aria-labelledby="screener-errors">
-                    <h4 id="screener-errors">
+                    <h3 id="screener-errors">
                       {t("screener.group_errors")} <span className="tag">{result.errors.length}</span>
-                    </h4>
+                    </h3>
                     <ul className="screener-grid">
                       {result.errors.map((item) => (
                         <li className="panel screener-card" data-outcome="error" key={item.program.id}>

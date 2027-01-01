@@ -36,6 +36,7 @@ jobs:
         with:
           script: |
             const fs = require('fs');
+            const { isMaintainerOrCoi, loadCoiHandles } = require('./.github/scripts/maintainer-helpers.js');
             const prNumber = Number(fs.readFileSync('pr.txt', 'utf8').trim());
             if (!Number.isInteger(prNumber) || prNumber <= 0) {
               core.setFailed('Invalid PR number');
@@ -44,6 +45,17 @@ jobs:
             const { owner, repo } = context.repo;
             const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
             const author = pr.user.login;
+            const coiHandles = loadCoiHandles();
+            const authorIsMaintainerOrCoi = await isMaintainerOrCoi(author, coiHandles, async (login) => {
+              try {
+                const { data: perm } = await github.rest.repos.getCollaboratorPermissionLevel({
+                  owner, repo, username: login,
+                });
+                return ['admin', 'maintain', 'write'].includes(perm.permission);
+              } catch {
+                return false;
+              }
+            });
 
             const LEVEL_BY_DIFFICULTY = {
               'difficulty/beginner': 'level 1',
@@ -121,27 +133,10 @@ jobs:
                     (a) => a.login.toLowerCase() === author.toLowerCase(),
                   );
 
-                  let isMaintainerOrCoi = false;
-                  try {
-                    const coiRaw = fs.readFileSync('.github/coi.json', 'utf8');
-                    const coiHandles = JSON.parse(coiRaw).handles.map((h) => h.toLowerCase());
-                    if (coiHandles.includes(author.toLowerCase())) isMaintainerOrCoi = true;
-                  } catch {}
-                  if (!isMaintainerOrCoi) {
-                    try {
-                      const { data: perm } = await github.rest.repos.getCollaboratorPermissionLevel({
-                        owner, repo, username: author,
-                      });
-                      if (['admin', 'maintain', 'write'].includes(perm.permission)) {
-                        isMaintainerOrCoi = true;
-                      }
-                    } catch {}
-                  }
-
-                  if (!isMaintainerOrCoi && issueLabels.includes('wocs') && levelLabel && isAssignedToAuthor) {
+                  if (!authorIsMaintainerOrCoi && issueLabels.includes('wocs') && levelLabel && isAssignedToAuthor) {
                     desired.add('wocs');
                     desired.add(levelLabel);
-                  } else if (!isMaintainerOrCoi && !isAssignedToAuthor) {
+                  } else if (!authorIsMaintainerOrCoi && !isAssignedToAuthor) {
                     const comments = await github.paginate(github.rest.issues.listComments, {
                       owner, repo, issue_number: prNumber, per_page: 100,
                     });
@@ -159,14 +154,7 @@ jobs:
                 core.info(`Could not inspect linked issue #${issueNumbers[0]}: ${err.message}`);
               }
             } else if (issueNumbers.length === 0 && pr.user.type !== 'Bot') {
-              let isMaintainerOrCoi = false;
-              try {
-                const { data: perm } = await github.rest.repos.getCollaboratorPermissionLevel({
-                  owner, repo, username: author,
-                });
-                if (['admin', 'maintain', 'write'].includes(perm.permission)) isMaintainerOrCoi = true;
-              } catch {}
-              if (!isMaintainerOrCoi) {
+              if (!authorIsMaintainerOrCoi) {
                 const comments = await github.paginate(github.rest.issues.listComments, {
                   owner, repo, issue_number: prNumber, per_page: 100,
                 });

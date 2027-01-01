@@ -608,15 +608,11 @@ func TestRunCancelledContextAndExitReasons(t *testing.T) {
 	})
 
 	t.Run("state save failure emits exit_reason=error instead of ok", func(t *testing.T) {
-		if os.Geteuid() == 0 {
-			t.Skip("read-only directory test requires non-root user")
-		}
-		roDir := filepath.Join(t.TempDir(), "ro")
-		if err := os.Mkdir(roDir, 0o555); err != nil {
+		parentFile := filepath.Join(t.TempDir(), "not-a-directory")
+		if err := os.WriteFile(parentFile, []byte("blocking file"), 0o600); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _ = os.Chmod(roDir, 0o755) })
-		statePath := filepath.Join(roDir, "state.json")
+		statePath := filepath.Join(parentFile, "state.json")
 		fetcher := stubFetcher{digests: map[string]string{
 			"https://example.org/page": monitor.NormalizeAndHash("v1"),
 		}}

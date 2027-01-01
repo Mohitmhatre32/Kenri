@@ -15,7 +15,7 @@ function makeMock({
   issues = {},
   events = {},
   reviews = [],
-  perms = { maintainer1: 'write', maintainer2: 'admin', SynthReaper: 'admin', contributor1: 'read' },
+  perms = { maintainer1: 'write', maintainer2: 'admin', SynthReaper: 'admin', synthreaper: 'admin', contributor1: 'read' },
 } = {}) {
   const statuses = [];
   const github = {
@@ -135,6 +135,18 @@ test('7. Difficulty label applied by PR author fails', async () => {
   assert.ok(failures.some((f) => f.includes('maintainer other than the PR author')));
 });
 
+test('difficulty label actor matching PR author ignores login casing', async () => {
+  const m = makeMock({
+    author: 'MAINTAINER1',
+    issues: { 12: validIssue },
+    events: {
+      12: [{ event: 'labeled', label: { name: 'difficulty/intermediate' }, actor: { login: 'maintainer1' } }],
+    },
+  });
+  const failures = await guard({ ...m, prNumber: 70, coiPath: COI_PATH });
+  assert.ok(failures.some((f) => f.includes('maintainer other than the PR author')));
+});
+
 test('8. COI author with only 1 approval fails', async () => {
   const m = makeMock({
     author: 'SynthReaper',
@@ -144,6 +156,20 @@ test('8. COI author with only 1 approval fails', async () => {
   });
   const failures = await guard({ ...m, prNumber: 8, coiPath: COI_PATH });
   assert.ok(failures.some((f) => f.includes('2 independent maintainer approvals')));
+});
+
+test('COI author self-approval is excluded regardless of login casing', async () => {
+  const m = makeMock({
+    author: 'SYNTHREAPER',
+    issues: { 12: validIssue },
+    events: { 12: validEvents },
+    reviews: [
+      { user: { login: 'maintainer1' }, state: 'APPROVED', commit_id: 'sha-latest' },
+      { user: { login: 'synthreaper' }, state: 'APPROVED', commit_id: 'sha-latest' },
+    ],
+  });
+  const failures = await guard({ ...m, prNumber: 80, coiPath: COI_PATH });
+  assert.ok(failures.some((f) => f.includes('2 independent maintainer approvals needed (have 1)')));
 });
 
 test('9. COI author with 2 approvals on latest commit passes even after plain comment', async () => {

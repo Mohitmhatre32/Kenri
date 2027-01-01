@@ -8,19 +8,52 @@
 
 begin;
 
--- 1. Detach placeholder draft rulepacks from live programs (keep guidance listings clean or withdraw example).
-update public.workspace_live_programs
-set questions_spec = '{}'::jsonb,
-    rulepack_spec = '{}'::jsonb
-where rulepack_spec->>'id' in (
-  'uk.universal-credit',
-  'us.federal.snap',
-  'us.federal.pell-grant',
-  'eu.erasmus-plus',
-  'in.central.csss',
-  'in.central.post-matric',
-  'in.example.merit-scholarship'
-);
+do $$
+declare
+  actor_id uuid;
+begin
+  select id into actor_id
+  from public.workspace_members
+  where role = 'master_admin'
+  order by joined_at asc
+  limit 1;
+
+  if actor_id is null then
+    select id into actor_id
+    from public.workspace_members
+    where role = 'admin'
+    order by joined_at asc
+    limit 1;
+  end if;
+
+  if actor_id is null then
+    raise exception 'No master_admin or admin found in public.workspace_members. Sign into /workspace first.';
+  end if;
+
+  with updated as (
+    update public.workspace_live_programs
+    set questions_spec = '{}'::jsonb,
+        rulepack_spec = '{}'::jsonb,
+        live_version = live_version + 1
+    where rulepack_spec->>'id' in (
+      'uk.universal-credit',
+      'us.federal.snap',
+      'us.federal.pell-grant',
+      'eu.erasmus-plus',
+      'in.central.csss',
+      'in.central.post-matric',
+      'in.example.merit-scholarship'
+    )
+      and (
+        questions_spec is distinct from '{}'::jsonb
+        or rulepack_spec is distinct from '{}'::jsonb
+      )
+    returning id
+  )
+  insert into public.workspace_events (proposal_id, actor_id, action, note)
+  select id, actor_id, 'rulepack_cleanup', 'Removed placeholder eligibility questions and rulepack from the live program.'
+  from updated;
+end $$;
 
 commit;
 

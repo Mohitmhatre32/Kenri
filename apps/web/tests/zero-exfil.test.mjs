@@ -71,6 +71,35 @@ test('life-event screener keeps answers in-tab and does not persist or post them
   assert.doesNotMatch(lib, /\bfetch\s*\(/);
 });
 
+test('BYOK AI requests are restricted to the three supported provider hosts', () => {
+  const source = fs.readFileSync('apps/web/src/lib/byok-ai.ts', 'utf8');
+  const hostsBlock = source.match(/const PROVIDER_HOSTS:[^{]+\{([\s\S]*?)\};/);
+  assert.ok(hostsBlock, 'provider host allowlist is missing');
+  const hosts = [...hostsBlock[1].matchAll(/:\s*"([^"]+)"/g)].map((match) => match[1]).sort();
+  assert.deepEqual(hosts, [
+    'api.anthropic.com',
+    'api.openai.com',
+    'generativelanguage.googleapis.com',
+  ]);
+  assert.match(source, /providerOrigin\(provider\)/);
+});
+
+test('screener answer reuse is opt-in and stored only in sessionStorage', () => {
+  const ui = fs.readFileSync('apps/web/src/app/life-event-screener.tsx', 'utf8');
+  const prefill = fs.readFileSync('apps/web/src/lib/screener-prefill.ts', 'utf8');
+  const reuseControl = ui.slice(
+    ui.indexOf('<label className="workspace-bulk-check">'),
+    ui.indexOf('</label>', ui.indexOf('<label className="workspace-bulk-check">')),
+  );
+
+  assert.match(ui, /const \[reuseInTab, setReuseInTab\] = useState\(false\)/);
+  assert.match(reuseControl, /checked=\{reuseInTab\}/);
+  assert.match(reuseControl, /if \(checked\) \{\s*saveScreenerPrefill\(profile\)/);
+  assert.match(reuseControl, /else \{\s*clearScreenerPrefill\(\)/);
+  assert.match(prefill, /window\.sessionStorage/);
+  assert.doesNotMatch(prefill, /localStorage|indexedDB/);
+});
+
 test('eligibility receipt UI makes no network requests and signs only decision metadata', () => {
   // #398: the verify side (scanner, verifier, caseworker decrypt) is shared with /verify/.
   const ui = [

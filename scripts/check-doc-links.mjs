@@ -279,7 +279,15 @@ for (const file of new Set(files)) {
     const rawFragment = hashIndex === -1 ? "" : url.slice(hashIndex + 1);
     const rawPath = beforeHash.split("?")[0];
 
-    const targetFile = rawPath ? resolve(dirname(absolute), decodeURIComponent(rawPath)) : absolute;
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(rawPath);
+    } catch {
+      console.error(`${file}: malformed percent-encoding in link ${url}`);
+      errors += 1;
+      continue;
+    }
+    const targetFile = rawPath ? resolve(dirname(absolute), decodedPath) : absolute;
     if (!existsSync(targetFile)) {
       console.error(`${file}: missing linked path ${url}`);
       errors += 1;

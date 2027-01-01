@@ -1,7 +1,6 @@
 // .github/scripts/wocs-guard.js
 // Runs from the BASE branch (pull_request_target / workflow_run). Never checks out or executes PR code.
-const fs = require('fs');
-const path = require('path');
+const { isMaintainerOrCoi, loadCoiHandles } = require('./maintainer-helpers.js');
 
 const WRITE = new Set(['admin', 'maintain', 'write']);
 const ONE_OF = ['type/', 'area/', 'difficulty/'];
@@ -35,19 +34,20 @@ module.exports = async ({ github, context, core, prNumber, coiPath }) => {
 
   const permCache = new Map();
   const isMaintainer = async (login) => {
-    if (!permCache.has(login)) {
+    const normalizedLogin = login.toLowerCase();
+    if (!permCache.has(normalizedLogin)) {
       try {
         const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
           owner,
           repo,
           username: login,
         });
-        permCache.set(login, WRITE.has(data.permission));
+        permCache.set(normalizedLogin, WRITE.has(data.permission));
       } catch {
-        permCache.set(login, false);
+        permCache.set(normalizedLogin, false);
       }
     }
-    return permCache.get(login);
+    return permCache.get(normalizedLogin);
   };
 
   // 1. Human merge only.
@@ -108,17 +108,16 @@ module.exports = async ({ github, context, core, prNumber, coiPath }) => {
       });
       const applied = events.filter((e) => e.event === 'labeled' && e.label && e.label.name === difficulty).pop();
       const actor = applied && applied.actor ? applied.actor.login : null;
-      if (!actor || actor === author || !(await isMaintainer(actor))) {
+      if (!actor || actor.toLowerCase() === author.toLowerCase() || !(await isMaintainer(actor))) {
         failures.push(`#${number}: "${difficulty}" must be applied by a maintainer other than the PR author.`);
       }
     }
   }
 
   // 4. Conflict of interest: two independent approvals on the latest commit.
-  const resolvedCoiPath = coiPath || path.join(process.cwd(), '.github', 'coi.json');
-  const coi = JSON.parse(fs.readFileSync(resolvedCoiPath, 'utf8')).handles.map((h) => h.toLowerCase());
-  const needsTwo = coi.includes(author.toLowerCase());
-  if (scoringLabels && (needsTwo || await isMaintainer(author))) {
+  const coiHandles = loadCoiHandles(coiPath);
+  const needsTwo = coiHandles.has(author.toLowerCase());
+  if (scoringLabels && (await isMaintainerOrCoi(author, coiHandles, isMaintainer))) {
     failures.push('Maintainer and conflict-of-interest PRs are ineligible for WOCS scoring.');
   }
   const reviews = await github.paginate(github.rest.pulls.listReviews, {
@@ -131,12 +130,12 @@ module.exports = async ({ github, context, core, prNumber, coiPath }) => {
   for (const r of reviews) {
     // A later plain comment must not erase an earlier approval.
     if (r.user && ['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) {
-      latest.set(r.user.login, r);
+      latest.set(r.user.login.toLowerCase(), r);
     }
   }
   let approvals = 0;
   for (const [login, r] of latest) {
-    if (r.state === 'APPROVED' && r.commit_id === pr.head.sha && login !== author && (await isMaintainer(login))) {
+    if (r.state === 'APPROVED' && r.commit_id === pr.head.sha && login !== author.toLowerCase() && (await isMaintainer(login))) {
       approvals += 1;
     }
   }

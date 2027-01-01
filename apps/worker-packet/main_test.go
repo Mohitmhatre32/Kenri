@@ -19,6 +19,14 @@ import (
 	"time"
 )
 
+func isAddressInUseError(err error) bool {
+	if errors.Is(err, syscall.EADDRINUSE) {
+		return true
+	}
+	var errno syscall.Errno
+	return errors.As(err, &errno) && errno == 10048 // Windows WSAEADDRINUSE
+}
+
 const testWorkerToken = "test-internal-secret"
 
 func writeFile(t *testing.T, path, content string) {
@@ -325,7 +333,7 @@ func TestMetricsAuthDisabledAndDedicatedServer(t *testing.T) {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		err = serveAll(ctx, 2*time.Second, newServer("127.0.0.1:0", http.NotFoundHandler()), newServer(occupied.Addr().String(), http.NotFoundHandler()))
-		if !errors.Is(err, syscall.EADDRINUSE) {
+		if !isAddressInUseError(err) {
 			t.Fatalf("expected EADDRINUSE from serveAll, got %v", err)
 		}
 		if ctx.Err() != nil {
@@ -831,6 +839,10 @@ func TestTemplateIndexConcurrentLookupAndReload(t *testing.T) {
 			}
 			if err := os.WriteFile(tmpPath, []byte(content), 0o600); err != nil {
 				t.Errorf("write tmp: %v", err)
+				return
+			}
+			if err := os.Remove(tplPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("remove existing template: %v", err)
 				return
 			}
 			if err := os.Rename(tmpPath, tplPath); err != nil {

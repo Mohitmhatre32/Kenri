@@ -26,7 +26,7 @@ Keep credentials, secrets, real application documents and other people's data ou
 
 ## Supported versions
 
-Kenri is in preview. Maintainers prioritize fixes on `main` and the latest published release once one exists. Include the exact build or commit where you can reproduce an issue. For a fork or independently hosted deployment, coordinate with its operator if the concern is specific to that environment.
+The latest published release is v1.0.0. Maintainers prioritize fixes on `main` and the latest published release. Include the exact build or commit where you can reproduce an issue. For a fork or independently hosted deployment, coordinate with its operator if the concern is specific to that environment.
 
 ## Disclosure process
 
@@ -48,7 +48,7 @@ Use local or separately authorized instances and synthetic inputs. Avoid service
 | Surface | Current behavior | Review evidence |
 | --- | --- | --- |
 | Public portal | Next.js exports static files. Answers stay in the active form and evaluation runs in Go/WASM. CSP restricts scripts, connections and regular form submissions. | [Web checks](apps/web/tests/zero-exfil.test.mjs) and [deployment smoke test](apps/docs/README.md) |
-| Rule distribution | The portal trusts its hosting origin to serve the selected rulepack and matching engine. The preview disables checks after the review date. | [Exported WASM test](apps/web/tests/wasm-preview.test.mjs), [distribution design](docs/adr/0008-signed-bundle-distribution.md) |
+| Rule distribution | The portal trusts its hosting origin to serve the selected rulepack and matching engine. Published checks stop accepting new evaluations after their review date. | [Exported WASM test](apps/web/tests/wasm-preview.test.mjs), [distribution design](docs/adr/0008-signed-bundle-distribution.md) |
 | Optional components | The Go API receives data across an HTTP boundary. Consent and packet tooling are separate from the public portal. | [API contract](apps/api/openapi.yaml), [consent tests](packages/consent/consent.test.mjs) |
 | Repository | PR verification builds the export. Write-capable WOCS automation handles metadata using trusted code. | [Verify workflow](.github/workflows/verify-all.yml), [guard tests](.github/scripts/wocs-guard.test.js), [scan workflows](.github/workflows/security.yml) |
 

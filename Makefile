@@ -10,7 +10,7 @@ SHELL        := /bin/bash
 GO_MODULES   := $(shell go list -m -f '{{.Dir}}' 2>/dev/null)
 GOTEST_FLAGS ?= -race -cover
 
-.PHONY: help setup verify test test-go test-guard vet fmt fmt-check lint \
+.PHONY: help setup verify test test-go test-guard test-scripts vet fmt fmt-check lint \
         rulepack-lint rulepack-test build-wasm tidy clean
 
 help: ## Show this help
@@ -20,7 +20,7 @@ help: ## Show this help
 setup: ## Check that the required toolchain is installed
 	@echo "==> Checking toolchain..."
 	@command -v git  >/dev/null 2>&1 || { echo "git is required";  exit 1; }
-	@command -v node >/dev/null 2>&1 || { echo "node is required (22+)"; exit 1; }
+	@command -v node >/dev/null 2>&1 || { echo "node is required (24+)"; exit 1; }
 	@command -v go   >/dev/null 2>&1 && go version || echo "WARN: go not found in PATH (1.23+ required)"
 	@command -v pnpm >/dev/null 2>&1 || echo "WARN: pnpm not found (needed for apps/web)"
 	@echo "==> Workspace modules:"; for d in $(GO_MODULES); do echo "    $$d"; done
@@ -28,7 +28,7 @@ setup: ## Check that the required toolchain is installed
 verify: ## Run every check CI runs (identical locally and in CI)
 	@node scripts/verify.mjs
 
-test: test-go test-guard ## Run Go and WOCS-guard tests
+test: test-go test-scripts test-guard ## Run Go, script, and WOCS-guard tests
 
 test-go: ## Run Go tests in every workspace module (override flags: GOTEST_FLAGS=-cover)
 	@for d in $(GO_MODULES); do \
@@ -38,6 +38,9 @@ test-go: ## Run Go tests in every workspace module (override flags: GOTEST_FLAGS
 
 test-guard: ## Run the wocs-guard unit tests
 	@node --test .github/scripts/wocs-guard.test.js
+
+test-scripts: ## Run workflow and script tests
+	@node --test .github/scripts/workflows.test.js scripts/dev-local.test.mjs scripts/import-official-programs.test.mjs
 
 vet: ## Run go vet in every workspace module
 	@for d in $(GO_MODULES); do echo "==> go vet $$d"; (cd "$$d" && go vet ./...) || exit 1; done
