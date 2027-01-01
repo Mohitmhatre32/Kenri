@@ -74,6 +74,7 @@ func TestCountTypedSlices(t *testing.T) {
 		{name: "ints", items: []int{1, 2}},
 		{name: "bools", items: []bool{true, false}},
 		{name: "floats", items: []float64{1.5, 2.5}},
+		{name: "array", items: [2]int{1, 2}},
 	}
 
 	for _, tt := range tests {
@@ -86,6 +87,13 @@ func TestCountTypedSlices(t *testing.T) {
 				t.Fatalf("expected eligible, got %s", dec.Outcome)
 			}
 		})
+	}
+}
+
+func TestCountRejectsNonList(t *testing.T) {
+	_, err := evalExprForTest(t, "count(value)", map[string]any{"value": 1})
+	if err == nil || !strings.Contains(err.Error(), "count expects a list") {
+		t.Fatalf("expected list validation error, got %v", err)
 	}
 }
 
