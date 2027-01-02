@@ -70,7 +70,8 @@ jobs:
           npm install --global pnpm@11.10.0
           pnpm --dir apps/web install --frozen-lockfile --ignore-scripts
           pnpm --dir apps/web build
-          pnpm --dir apps/web test
+      - name: Test static Next.js export
+        run: pnpm --dir apps/web test
       - name: Prepare the host configuration
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
